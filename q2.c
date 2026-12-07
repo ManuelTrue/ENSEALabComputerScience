@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 /* Buffer limits and static shell messages to avoid magic numbers */
-#define MAX_BUFFER_SIZE 1024
+#define MAX_BUFFER_SIZE 4096
 #define WELCOME_MSG "Welcome to ENSEA Tiny Shell.\nType 'exit' to quit.\n"
 #define PROMPT "enseash % "
 #define ERROR_EXEC_MSG "Command not found or execution failed.\n"
@@ -32,14 +32,14 @@ void execute_simple_command(const char *command) {
 
     if (pid == 0) {
         /* Child process: replace process image with the requested command */
-        execlp(command, command, (char *)NULL);
+        execlp("ls", "ls", (char *)NULL);
 
         /* execlp only returns if an error occurs  */
         display_message(ERROR_EXEC_MSG);
         exit(EXIT_FAILURE);
-        
+
     } else {
-        /* Parent process: wait for the child process to complete */
+        /* Parent process: wait for the child process to complete (to avoid a zombie)*/  
         int status;
         wait(&status);
     }
@@ -51,7 +51,7 @@ int main(void) {
 
     display_message(WELCOME_MSG);
 
-    /* Main REPL (Read-Eval-Print Loop) */
+   
     while (1) {
         display_message(PROMPT);
 
@@ -65,11 +65,6 @@ int main(void) {
         buffer[bytes_read] = '\0';
         if (buffer[bytes_read - 1] == '\n') {
             buffer[bytes_read - 1] = '\0';
-        }
-
-        /* Skip execution if the user entered an empty line */
-        if (strnlen(buffer, MAX_BUFFER_SIZE) == 0) {
-            continue;
         }
 
         execute_simple_command(buffer);

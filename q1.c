@@ -1,20 +1,23 @@
-#define _POSIX_C_SOURCE 200809L
-
-#include <stdlib.h>
-#include <string.h>
 #include <unistd.h>
+#include <string.h>
 
-#define MAX_MSG_LEN 256
-#define WELCOME_MSG "Bienvenue dans le Shell ENSEA.\nPour quitter, tapez 'exit'.\n"
-#define PROMPT_MSG "enseash % "
+/* Buffer limit and static shell messages to avoid magic numbers */
+#define MAX_MSG_SIZE 4096
+#define WELCOME_MSG "Welcome to ENSEA Tiny Shell.\nType 'exit' to quit.\n"
+#define PROMPT "enseash % "
 
-/* Writes a message to standard output. */
-static void display_message(const char *message) {
-    write(STDOUT_FILENO, message, strnlen(message, MAX_MSG_LEN));
+/*
+ * Writes a null-terminated string to standard output using the write syscall
+ * instead of printf to ensure compatibility with low-level read/write I/O.
+ */
+void display_message(const char *message) {
+    write(STDOUT_FILENO, message, strnlen(message, MAX_MSG_SIZE));
 }
 
 int main(void) {
+    /* Display initial greeting and shell prompt upon startup */
     display_message(WELCOME_MSG);
-    display_message(PROMPT_MSG);
-    return EXIT_SUCCESS;
+    display_message(PROMPT);
+
+    return 0;
 }
