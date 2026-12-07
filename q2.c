@@ -32,7 +32,7 @@ void execute_simple_command(const char *command) {
 
     if (pid == 0) {
         /* Child process: replace process image with the requested command */
-        execlp("ls", "ls", (char *)NULL);
+        execlp(command, command, (char *)NULL);
 
         /* execlp only returns if an error occurs  */
         display_message(ERROR_EXEC_MSG);
