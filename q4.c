@@ -85,7 +85,7 @@ int main(void) {
 
     display_message(WELCOME_MSG);
 
-    /* Main REPL (Read-Eval-Print Loop) */
+    /* Main loop */
     while (1) {
         /* Prompt shows the result of the previous command */
         display_prompt(status);

@@ -65,7 +65,7 @@ long compute_elapsed_ms(struct timespec start, struct timespec end) {
  * Splits a command line into words separated by spaces or tabs.
  * Stores pointers into argv[] and ends the array with NULL.
  */
-int parse_arguments(char *command, char *argv[]) {
+int command_arguments(char *command, char *argv[]) {
     int count = 0;
     char *token = strtok(command, ARG_DELIMITERS);
 
@@ -87,8 +87,8 @@ int execute_command(char *command, long *elapsed_ms) {
     int status;
     struct timespec start;
     struct timespec end;
-
-    if (parse_arguments(command, argv) == 0) {
+ 
+    if (command_arguments(command, argv) == 0) {
         return NO_STATUS;
     }
 

@@ -96,7 +96,7 @@ int main(void) {
 
     display_message(WELCOME_MSG);
 
-    /* Main REPL (Read-Eval-Print Loop) */
+    /* Main Loop */
     while (1) {
         display_prompt(status, elapsed_ms);
 

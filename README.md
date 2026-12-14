@@ -28,7 +28,7 @@ if (buffer[bytes_read - 1] == '\n') {
 }
 ```
 
-**Execution**: `fork` creates a child, which is replaced by the command via `execlp`; the parent waits with `wait`.
+**Execution**: `fork` creates a child, which is replaced by the command via `execlp`; the parent waits with `wait`. Without it 'exelp' would **replaced the terminal** and so interrupt our program.
 
 ```c
 pid_t pid = fork();
@@ -54,7 +54,6 @@ if (strncmp(buffer, EXIT_MESSAGE, MAX_BUFFER_SIZE) == 0) {
     break;                                  /* exit */
 }
 ```
-
 ---
 
 ## Q4: Exit code / signal in the prompt — [q4.c](q4.c)
@@ -74,10 +73,12 @@ enseash % false
 enseash [exit:1] % cat        (killed by kill -9)
 enseash [sign:9] %
 ```
+here 9 is the code for SIGKILL.
 
 ---
 
 ## Q5: Measuring execution time with `clock_gettime` — [q5.c](q5.c)
+First we add the header '<time.h>' to use time functions.
 
 We record `CLOCK_MONOTONIC` right before `fork()` and right after `wait()`, then convert the difference to milliseconds.
 
@@ -87,6 +88,9 @@ clock_gettime(CLOCK_MONOTONIC, &start);
 clock_gettime(CLOCK_MONOTONIC, &end);
 *elapsed_ms = (end.tv_sec - start.tv_sec) * MS_PER_SEC
             + (end.tv_nsec - start.tv_nsec) / NS_PER_MS;
+
+
+status = execute_simple_command(buffer, &elapsed_ms);
 ```
 
 ```text
@@ -94,7 +98,10 @@ enseash % pwd
 /home/.../ENSEALabComputerScience
 enseash [exit:0|4ms] %
 ```
+In q5.c, this line runs the command stored in `buffer` and retrieves two results:
 
+- **`status`** (return value): the child's exit/signal status from `wait()`.
+- **`&elapsed_ms`** (pointer argument): passes the address of `elapsed_ms` so the function can write the execution time (in ms) directly into it, since C functions can only return one value.
 ---
 
 ## Q6: Commands with arguments — [q6.c](q6.c)
@@ -105,11 +112,12 @@ The command line is split on spaces/tabs with `strtok` into a `NULL`-terminated 
 char *token = strtok(command, ARG_DELIMITERS);
 while (token != NULL && count < MAX_ARGS - 1) {
     argv[count++] = token;
-    token = strtok(NULL, ARG_DELIMITERS);
+    token = strtok(NULL, ARG_DELIMITERS);                  
 }
 argv[count] = NULL;
 execvp(argv[0], argv);
 ```
+"The first call to strtok must pass the C string to tokenize, and subsequent calls must specify NULL as the first argument, which tells the function to continue tokenizing the string you passed in first." stack overflow 
 
 ```text
 enseash % echo hello world
