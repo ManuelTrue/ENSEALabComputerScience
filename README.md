@@ -1,4 +1,4 @@
-# ENSEA Tiny Shell (enseash)
+# ENSEA Tiny Shell (enseash)     Manuel ALMENDRA IPIA, Théodore CONDETTE
 
 Micro-shell written in C, without `printf`: all I/O goes through `read` / `write`.
 
@@ -73,4 +73,116 @@ if (WIFEXITED(status)) {
 enseash % false
 enseash [exit:1] % cat        (killed by kill -9)
 enseash [sign:9] %
+```
+
+---
+
+## Q5: Measuring execution time with `clock_gettime` — [q5.c](q5.c)
+
+We record `CLOCK_MONOTONIC` right before `fork()` and right after `wait()`, then convert the difference to milliseconds.
+
+```c
+clock_gettime(CLOCK_MONOTONIC, &start);
+/* fork() + execlp() + wait(&status) */
+clock_gettime(CLOCK_MONOTONIC, &end);
+*elapsed_ms = (end.tv_sec - start.tv_sec) * MS_PER_SEC
+            + (end.tv_nsec - start.tv_nsec) / NS_PER_MS;
+```
+
+```text
+enseash % pwd
+/home/.../ENSEALabComputerScience
+enseash [exit:0|4ms] %
+```
+
+---
+
+## Q6: Commands with arguments — [q6.c](q6.c)
+
+The command line is split on spaces/tabs with `strtok` into a `NULL`-terminated `argv[]` array, then launched with `execvp`.
+
+```c
+char *token = strtok(command, ARG_DELIMITERS);
+while (token != NULL && count < MAX_ARGS - 1) {
+    argv[count++] = token;
+    token = strtok(NULL, ARG_DELIMITERS);
+}
+argv[count] = NULL;
+execvp(argv[0], argv);
+```
+
+```text
+enseash % echo hello world
+hello world
+enseash [exit:0|2ms] %
+```
+
+---
+
+## Q7: Input/output redirections (`<` and `>`) — [q7.c](q7.c)
+
+When `<` or `>` is found while parsing, we save the filename and redirect `STDIN_FILENO` / `STDOUT_FILENO` in the child using `open` + `dup2` before `execvp`.
+
+```c
+int fd_out = open(output_file, O_WRONLY | O_CREAT | O_TRUNC, FILE_PERMISSIONS);
+dup2(fd_out, STDOUT_FILENO);
+close(fd_out);
+```
+
+```text
+enseash % ls > filelist.txt
+enseash [exit:0|1ms] % wc -l < filelist.txt
+13
+enseash [exit:0|4ms] %
+```
+
+---
+
+## Q8: Pipe redirection (`|`) — [q8.c](q8.c)
+
+When `|` is found, the line is split into `left_cmd` and `right_cmd`. A `pipe(pipefd)` connects the first child's `stdout` to the second child's `stdin`; the parent closes both pipe ends and waits for both children.
+
+```c
+pipe(pipefd);
+/* Child 1 (left_cmd): */  dup2(pipefd[PIPE_WRITE], STDOUT_FILENO);
+/* Child 2 (right_cmd): */ dup2(pipefd[PIPE_READ], STDIN_FILENO);
+/* Parent: */ close(pipefd[PIPE_READ]); close(pipefd[PIPE_WRITE]);
+waitpid(pid1, NULL, 0);
+waitpid(pid2, &status, 0);
+```
+
+```text
+enseash % ls | wc -l
+14
+enseash [exit:0|3ms] %
+```
+
+---
+
+## Q9: Background execution (`&`) and `wait4` — [q9.c](q9.c)
+
+- **Data structure (9a)**: a fixed-size array of `struct bg_job` stores each active job's ID, PID, and command string.
+- **Immediate prompt (9c)**: if the line ends with `&`, we fork without blocking, print `[id] pid`, and show `enseash [N&] %`.
+- **Non-blocking wait & time measurement (9b, 9d)**: on each loop iteration, `wait4(pid, &status, WNOHANG, &usage)` detects finished background jobs without blocking and reads their actual CPU time (`ru_utime + ru_stime`) from `struct rusage`.
+
+```c
+struct bg_job {
+    int active;
+    int job_id;
+    pid_t pid;
+    char command[MAX_CMD_NAME];
+};
+
+pid_t res = wait4(jobs[i].pid, &status, WNOHANG, &usage);
+if (res > 0) {
+    /* Print "[id]+ Ended: <cmd>" and compute time from usage.ru_utime + usage.ru_stime */
+}
+```
+
+```text
+enseash % sleep 1 &
+[1] 41
+enseash [1&] %
+[1]+ Ended: sleep 1 &
+enseash [exit:0|3ms] %
 ```
