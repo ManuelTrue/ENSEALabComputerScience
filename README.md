@@ -139,7 +139,6 @@ close(fd_out);
 
 ```text
 enseash % ls > filelist.txt
-enseash [exit:0|1ms] % wc -l < filelist.txt
-13
-enseash [exit:0|4ms] %
+enseash [exit:1|2ms] % wc -l filelist.txt
+17 filelist.txt
 ```
